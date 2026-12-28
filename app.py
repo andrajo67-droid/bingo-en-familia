@@ -7795,6 +7795,15 @@ if(isPhone){
   $('changeCard').onclick=()=>{err('');post('change_card');};
   $('line').onclick=()=>{err('');post('claim',{kind:'line'});};$('bingo').onclick=()=>{err('');post('claim',{kind:'bingo'});};
 }
+let wakeLock=null;
+async function holdWake(){
+  if(!isPhone||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+  try{wakeLock=await navigator.wakeLock.request('screen');}catch{wakeLock=null;}
+}
+if(isPhone){
+  holdWake();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')holdWake();});
+}
 if(isHost||isPhone){status();connect();}
 </script>
 </body>
