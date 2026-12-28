@@ -7795,14 +7795,21 @@ if(isPhone){
   $('changeCard').onclick=()=>{err('');post('change_card');};
   $('line').onclick=()=>{err('');post('claim',{kind:'line'});};$('bingo').onclick=()=>{err('');post('claim',{kind:'bingo'});};
 }
-let wakeLock=null;
+let wakeLock=null,wakeTry=0;
 async function holdWake(){
   if(!isPhone||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
-  try{wakeLock=await navigator.wakeLock.request('screen');}catch{wakeLock=null;}
+  if(wakeLock&&!wakeLock.released)return;
+  const now=Date.now();if(now-wakeTry<400)return;wakeTry=now;
+  try{
+    wakeLock=await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release',()=>{wakeLock=null;});
+  }catch{wakeLock=null;}
 }
 if(isPhone){
   holdWake();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')holdWake();});
+  // iOS solo concede el bloqueo con un gesto del usuario: el primer toque en el cartón lo consigue.
+  for(const ev of ['pointerdown','touchstart','click','keydown'])document.addEventListener(ev,()=>holdWake(),{passive:true,capture:true});
 }
 if(isHost||isPhone){status();connect();}
 </script>
