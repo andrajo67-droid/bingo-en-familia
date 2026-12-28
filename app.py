@@ -7162,15 +7162,18 @@ class Game:
         self.claim_task = asyncio.create_task(self.check_claim(numbers, drawn))
 
     async def check_claim(self, numbers, drawn):
-        # El servidor congela el sorteo y revela un número por turno, sin esperar al audio del navegador.
-        await asyncio.sleep(CHECK_INTRO)
-        for n in numbers:
-            self.checking['numbers'].append(dict(n=n, found=n in drawn))
-            self.publish()
-            await asyncio.sleep(CHECK_STEP)
+        # Si el cartón no está completo no se lee número a número: se anuncia el fallo y cuántos faltan.
+        # Si está completo, el servidor congela el sorteo y revela un número por turno, sin esperar al audio.
         valid = all(n in drawn for n in numbers)
+        await asyncio.sleep(CHECK_INTRO)
+        if valid:
+            for n in numbers:
+                self.checking['numbers'].append(dict(n=n, found=True))
+                self.publish()
+                await asyncio.sleep(CHECK_STEP)
         kind, name = self.checking['kind'], self.checking['name']
-        self.result = dict(self.checking, valid=valid)
+        missing = [n for n in numbers if n not in drawn]
+        self.result = dict(self.checking, valid=valid, missing=len(missing), missing_numbers=missing)
         if valid and kind == 'line':
             self.line = name
         if valid and kind == 'bingo':
@@ -7654,9 +7657,10 @@ function announce(s){
   const el=$('announcement');const a=s.result||s.checking;
   if(!a){el.hidden=true;return;}
   const line=a.kind==='line';const label=line?'LÍNEA':'BINGO';
-  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}…`;
+  const short=s.result&&!s.result.valid;
+  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}${short?` · ${s.result.missing===1?'falta 1 número':'faltan '+s.result.missing+' números'}`:''}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}…`;
   el.className='notice'+(s.winner?' win':s.result?(s.result.valid?' good':' bad'):'');el.hidden=false;text('announceText',message);
-  text('checkMeta',`${line?'Fila '+a.row+' · ':''}${a.numbers.length} / ${a.total} números comprobados`);
+  text('checkMeta',short?`${line?'Fila '+a.row+' · ':''}Faltan ${s.result.missing} de ${a.total}${s.result.missing_numbers&&s.result.missing_numbers.length?': '+s.result.missing_numbers.join(', '):''}`:`${line?'Fila '+a.row+' · ':''}${a.numbers.length} / ${a.total} números comprobados`);
   const strip=$('checkStrip');const key=JSON.stringify(a.numbers);
   if(strip.dataset.key!==key){
     strip.dataset.key=key;
