@@ -8571,6 +8571,25 @@ let pin = get('bingo.pin'), token = get('bingo.token');
 const autoKey='bingo.autoMark';
 let autoMark=isPhone&&get(autoKey)==='1';
 const recordedClips = new Set(__BINGO_VOICE_PACK__);
+const clipCache=new Map();
+let clipLoads=0;
+function clipPath(clip){return '/voz/'+encodeURIComponent(clip)+'.mp3';}
+function clipURL(clip){return clipCache.get(clip)||clipPath(clip);}
+function preloadClips(){
+  const names=[...recordedClips].filter(n=>!clipCache.has(n));
+  const queue=names.slice();clipLoads=0;
+  const worker=async()=>{
+    while(queue.length){
+      const name=queue.shift();
+      try{
+        const r=await fetch(clipPath(name),{cache:'force-cache'});
+        if(r.ok){const b=await r.blob();if(b.size)clipCache.set(name,URL.createObjectURL(b));}
+      }catch{}
+      clipLoads++;
+    }
+  };
+  for(let i=0;i<6;i++)worker();
+}
 const joinURLs = __BINGO_JOIN_URLS__;
 const audio = isHost ? new Audio() : null;
 const playerRecordings = new Map();
@@ -8602,6 +8621,7 @@ function connect(){
 }
 let wakeHint=false;
 setTimeout(()=>{if(!online){wakeHint=true;status();}},6000);
+if(isHost)setTimeout(preloadClips,1500);
 setInterval(()=>{fetch('/salud',{cache:'no-store'}).catch(()=>{});},240000);
 if(!get('bingo.reloaded'))setTimeout(()=>{if(!everOnline){put('bingo.reloaded','1');location.reload();}},25000);
 function status(){
@@ -8641,10 +8661,18 @@ function nextVoice(){
     }catch{finish();}
   };
   if(source||recordedClips.has(clip)){
-    audio.onended=finish;audio.onerror=systemVoice;
-    audio.src=source||'/voz/'+encodeURIComponent(clip)+'.mp3';
-    voiceTimeout=setTimeout(systemVoice,4500);
-    try{audio.play().catch(systemVoice);}catch{systemVoice();}
+    const url=source||clipURL(clip);
+    let tries=0;
+    const start=()=>{
+      if(voiceRun!==run||phase!=='audio')return;
+      audio.onended=finish;
+      audio.onerror=()=>{if(++tries<3){setTimeout(start,220);}else systemVoice();};
+      audio.dataset.clip=clip;
+      audio.src=url;
+      voiceTimeout=setTimeout(systemVoice,4500);
+      try{audio.play().catch(()=>{if(++tries<3)setTimeout(start,220);else systemVoice();});}catch{systemVoice();}
+    };
+    start();
   }else systemVoice();
 }
 let audioCtx=null;
@@ -8987,7 +9015,7 @@ if(isHost){
   $('draw').onclick=()=>{ensureAudio();post('draw');};$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>{if(Date.now()-localReset<800){e.target.value='0';return;}ensureAudio();post('mode',{seconds:Number(e.target.value)});};$('pause').onclick=()=>post('pause');
   $('bigWin').onclick=()=>hideBigWin();
   $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.')){localReset=Date.now();post('reset');$('mode').value='0';setTimeout(()=>post('mode',{seconds:0}),1200);}};
-  $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken)speak('Voz activada.',false,'voz_activada');else stopVoice();syncRepeat(state);};
+  $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken){preloadClips();speak('Voz activada.',false,'voz_activada');}else stopVoice();syncRepeat(state);};
 }
 if(isPhone){
   $('joinForm').onsubmit=e=>{e.preventDefault();err('');post('join',{name:$('name').value});};
