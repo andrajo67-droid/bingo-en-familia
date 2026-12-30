@@ -8541,7 +8541,7 @@ $(isHost?'bombo':isPhone?'carton':'home').hidden = false;
 if (isPhone) document.body.classList.add('phone');
 if (isHost) document.body.classList.add('host');
 let ws, state, before, online = false, retry = 500, spoken = false, marks = new Set(), cardKey = '', marksKey = '';
-let noticeUntil=0, everOnline=false;
+let noticeUntil=0, everOnline=false, localReset=0;
 let pin = get('bingo.pin'), token = get('bingo.token');
 const autoKey='bingo.autoMark';
 let autoMark=isPhone&&get(autoKey)==='1';
@@ -8830,7 +8830,7 @@ function render(s){
     if(pendingReveal){if(!drum.classList.contains('drawing')){drum.classList.add('drawing');rattle();}ballEl.classList.add('pending');}
     else{if(drum.classList.contains('drawing'))drum.classList.remove('drawing');ballEl.classList.remove('pending');}
     if(revealFx!=null){const b=revealFx;revealFx=null;animate('ball','pop');clack();speak(b);}
-    if(online && state && state.round!==s.round){speak('Nueva partida.',false,'nueva_partida');noticeUntil=Date.now()+7000;setTimeout(()=>{if(Date.now()>=noticeUntil)render(state);},7200);}
+    if(online && state && state.round!==s.round){speak('Nueva partida.',false,'nueva_partida');if(Date.now()-localReset>12000){noticeUntil=Date.now()+7000;setTimeout(()=>{if(Date.now()>=noticeUntil)render(state);},7200);}}
     $('draw').disabled=locked||s.paused||!!s.winner||s.drawn.length===90;
     $('mode').disabled=locked||!!s.winner||s.drawn.length===90;
     $('mode').value=String(s.auto?s.interval:0);
@@ -8918,7 +8918,7 @@ if(isHost){
   renderBoard({drawn:[]});
   $('hostForm').onsubmit=e=>{e.preventDefault();err('');pin=$('pin').value;$('pin').value='';post('host',{pin});};
   $('draw').onclick=()=>{ensureAudio();post('draw');};$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>{ensureAudio();post('mode',{seconds:Number(e.target.value)});};$('pause').onclick=()=>post('pause');
-  $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.'))post('reset');};
+  $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.')){localReset=Date.now();post('reset');}};
   $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken)speak('Voz activada.',false,'voz_activada');else stopVoice();syncRepeat(state);};
 }
 if(isPhone){
