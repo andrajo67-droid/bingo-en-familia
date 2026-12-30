@@ -15,6 +15,7 @@ import json
 import os
 import random
 import secrets
+import time
 import socket
 import zipfile
 
@@ -8131,6 +8132,7 @@ class Game:
         self.auto = False
         self.paused = False
         self.interval = 5
+        self.reset_at = time.monotonic()
         self.checking = None
         self.result = None
         self.line = None
@@ -8141,7 +8143,7 @@ class Game:
     def state(self, client):
         online = {c.token for c in self.clients if c.token}
         return dict(type='state', round=self.round, drawn=self.drawn, auto=self.auto,
-                    history=self.history,
+                    history=self.history, joined=len(self.players),
                     paused=self.paused, interval=self.interval, checking=self.checking,
                     result=self.result, line=self.line, winner=self.winner, host=client.host,
                     me=self.players.get(client.token),
@@ -8167,7 +8169,7 @@ class Game:
 
     def schedule(self):
         self.stop_timer()
-        if self.auto and not (self.paused or self.checking or self.winner) and self.deck:
+        if self.auto and self.players and not (self.paused or self.checking or self.winner) and self.deck:
             self.timer = asyncio.create_task(self.tick())
 
     async def tick(self):
@@ -8297,12 +8299,15 @@ class Game:
             if not c.host:
                 return self.error(c, 'Para manejar el bombo hace falta su código.')
             if msg.get('round') != self.round or self.checking:
+                self.send(c, self.state(c))
                 return self.error(c, 'Espera a que termine la comprobación o a que se actualice el bombo.')
             if op == 'reset':
                 self.reset()
             elif self.winner or not self.deck:
                 return
             elif op == 'draw':
+                if not self.players:
+                    return self.error(c, 'Todavía no hay jugadores. Que entre alguien con su móvil para empezar.')
                 if not self.paused:
                     self.draw()
                     self.schedule()
@@ -8310,6 +8315,12 @@ class Game:
             elif op == 'mode':
                 seconds = msg.get('seconds')
                 if type(seconds) is not int or seconds not in (0, *INTERVALS):
+                    return
+                if seconds and not self.players:
+                    return self.error(c, 'Todavía no hay jugadores. El bombo arranca cuando entre alguien con su móvil.')
+                if seconds and time.monotonic() - self.reset_at < 1.0:
+                    # Una partida nueva siempre arranca parada y en Manual: se ignora un Auto que
+                    # llegue en el mismo instante del reinicio.
                     return
                 self.auto = seconds != 0
                 self.paused = False
@@ -8486,7 +8497,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .playfield{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2.15fr);gap:14px;align-items:start}@media(max-width:670px){.playfield{grid-template-columns:1fr}}
 body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bottom:4px;padding-bottom:10px}body.host .panel{margin-top:10px;padding:13px}body.host .panel h2{margin-bottom:6px}body.host .notice{padding:8px 12px;margin:8px 0 5px}body.host .stage{min-height:153px}body.host .controls,body.host .aux{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}body.host .controls button,body.host .controls select,body.host .aux button{padding:5px 4px;min-height:34px;min-width:0;font-size:clamp(.69rem,1.1vw,.85rem);line-height:1.1}
 @media(min-width:671px) and (max-height:650px){body.host main{padding-top:9px;padding-bottom:0}body.host header{padding-bottom:6px}body.host h1{font-size:clamp(1.8rem,4vw,2.65rem)}body.host .stage{min-height:132px}body.host .drum{width:132px;height:132px}body.host .ball{width:94px;height:94px;font-size:2.95rem}body.host .panel{padding:10px}body.host .notice{padding:7px 10px;margin:5px 0 3px}body.host .board{gap:3px}body.host .board-foot{margin-top:4px}}
-.big-win{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 32%,#13453eee,#030f0df7 72%)}.big-win[hidden]{display:none}.big-kicker{margin:0;font-size:clamp(.95rem,2.2vw,1.4rem);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:800}.big-name{margin:0;font-size:clamp(2rem,6.4vw,4.8rem);line-height:1.02;color:#fff7db;text-shadow:0 6px 26px #000a}.big-card{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(520px,84vw);margin:4px auto 0}.big-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#123029;color:#9fb6ac;font-weight:800;font-size:clamp(.72rem,1.9vw,1.2rem);font-variant-numeric:tabular-nums}.big-cell.blank{background:#0a1e1a}.big-cell.hit{background:#2e6250;color:#fff7db}.big-cell.win{background:var(--gold);color:#292014;box-shadow:inset 0 0 0 2px #fff4ce}.big-score{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin:4px 0 0;font-size:clamp(.85rem,1.8vw,1.1rem);color:#cfe0d6}.big-score b{color:var(--gold)}.big-tip{margin:2px 0 0;font-size:.82rem;color:#8ba79c}.drum-zone{text-align:center}.stage{position:relative;display:grid;place-items:center;min-height:166px;isolation:isolate;overflow:hidden;margin:0 auto 4px}
+.big-win{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 32%,#13453eee,#030f0df7 72%)}.big-win[hidden]{display:none}.big-kicker{margin:0;font-size:clamp(.95rem,2.2vw,1.4rem);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:800}.big-name{margin:0;font-size:clamp(2rem,6.4vw,4.8rem);line-height:1.02;color:#fff7db;text-shadow:0 6px 26px #000a}.big-card{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(520px,84vw);margin:4px auto 0}.big-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#123029;color:#9fb6ac;font-weight:800;font-size:clamp(.72rem,1.9vw,1.2rem);font-variant-numeric:tabular-nums}.big-cell.blank{background:#0a1e1a}.big-cell.hit{background:#2e6250;color:#fff7db}.big-cell.win{background:var(--gold);color:#292014;box-shadow:inset 0 0 0 2px #fff4ce}.big-score{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin:4px 0 0;font-size:clamp(.85rem,1.8vw,1.1rem);color:#cfe0d6}.big-score b{color:var(--gold)}.big-tip{margin:2px 0 0;font-size:.82rem;color:#8ba79c}.draw-hint{margin:6px 0 0;font-size:.82rem;line-height:1.25;color:#292014;background:var(--gold);border-radius:7px;padding:5px 8px;text-align:center}
+.drum-zone{text-align:center}.stage{position:relative;display:grid;place-items:center;min-height:166px;isolation:isolate;overflow:hidden;margin:0 auto 4px}
 .drum{position:absolute;width:148px;height:148px;opacity:.85;z-index:-1;filter:drop-shadow(0 0 8px #ad7e38);transform-origin:center}.drum.spin{animation:spin .63s ease-out}.drum.spin .drum-balls{animation:tumble .63s ease-out}@keyframes tumble{0%{transform:translate(0,0) rotate(0)}35%{transform:translate(3px,-4px) rotate(9deg)}70%{transform:translate(-3px,3px) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}@keyframes spin{to{transform:rotate(220deg)}}.drum.drawing{animation:spin 1.05s cubic-bezier(.22,.06,.36,1)}.drum.drawing .drum-balls{animation:none}.drum.drawing .drum-balls circle{animation:air .34s ease-in-out infinite alternate}.drum.drawing .drum-balls circle:nth-child(2){animation-delay:-.12s;animation-duration:.4s}.drum.drawing .drum-balls circle:nth-child(3){animation-delay:-.24s;animation-duration:.36s}.drum.drawing .drum-balls circle:nth-child(4){animation-delay:-.06s;animation-duration:.44s}.drum.drawing .drum-balls circle:nth-child(5){animation-delay:-.3s;animation-duration:.38s}.drum.drawing .drum-balls circle:nth-child(6){animation-delay:-.18s;animation-duration:.42s}.drum.drawing .drum-balls circle:nth-child(7){animation-delay:-.27s;animation-duration:.35s}.drum.drawing .drum-balls circle:nth-child(8){animation-delay:-.09s;animation-duration:.46s}@keyframes air{0%{transform:translate(0,0)}50%{transform:translate(5px,-6px)}100%{transform:translate(-4px,5px)}}.drum-inner{opacity:0}.drum.drawing .drum-inner{opacity:1}.drum.drawing .drum-inner circle{animation:air2 .3s ease-in-out infinite alternate}.drum.drawing .drum-inner circle:nth-child(2){animation-delay:-.11s;animation-duration:.26s}.drum.drawing .drum-inner circle:nth-child(3){animation-delay:-.05s;animation-duration:.33s}.drum.drawing .drum-inner circle:nth-child(4){animation-delay:-.19s;animation-duration:.28s}.drum.drawing .drum-inner circle:nth-child(5){animation-delay:-.23s;animation-duration:.31s}.drum.drawing .drum-inner circle:nth-child(6){animation-delay:-.14s;animation-duration:.24s}@keyframes air2{0%{transform:translate(0,0)}45%{transform:translate(-7px,-8px)}100%{transform:translate(6px,7px)}}@media(prefers-reduced-motion:reduce){.drum.drawing .drum-inner circle{animation:none}}.ball.pending{background:transparent;border-color:#eeb75f;box-shadow:0 0 24px #eeb75f55;color:transparent}@media(prefers-reduced-motion:reduce){.drum.drawing,.drum.drawing .drum-balls circle{animation:none}}
 .ball{width:108px;height:108px;border:4px solid #fff4ce;border-radius:50%;background:radial-gradient(at 34% 25%,#fff9e2,#ffcc72 70%,#be7736);color:#361c12;font:800 3.35rem/1 system-ui;display:grid;place-items:center;box-shadow:0 8px 18px #0007;font-variant-numeric:tabular-nums}.ball.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.76)}68%{transform:scale(1.12)}}
 .controls{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px 0}.aux{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:9px}.aux button{font-size:.83rem}
@@ -8530,6 +8542,7 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 <p id="lineStatus" class="line-status" hidden></p><div class="ball-caption"><p id="progress" class="sub">0 / 90 bolas</p><button id="repeat" type="button" disabled>Repetir última</button></div>
 <div class="recent" id="recent" hidden><h3>Las 4 anteriores</h3><div class="recent-list" id="recentList" aria-label="Bolas anteriores, de la más reciente a la más antigua"></div></div>
 <div class="controls"><button class="primary" id="draw" disabled>Sacar bola</button><select id="mode" aria-label="Modo del bombo" disabled><option value="0">Manual</option><option value="3">Auto · 3 s</option><option value="5">Auto · 5 s</option><option value="8">Auto · 8 s</option><option value="10">Auto · 10 s</option></select><button id="pause" disabled>Pausar</button></div>
+<p id="drawHint" class="draw-hint" hidden>El bombo espera: que entre alguien con su móvil para empezar.</p>
 <div class="aux"><button id="voice" aria-pressed="false">Activar voz</button><button id="showQR" type="button">QR para cartones</button><button id="reset" disabled>Nueva partida</button></div>
 <form id="hostForm" hidden><label for="pin">Código del bombo</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><button id="unlock" disabled>Desbloquear</button></form>
 <p id="hostTip" class="sub" hidden>El código aparece en el mini PC donde arrancaste el bingo.</p>
@@ -8575,7 +8588,7 @@ function connect(){
   channel.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.type==='token'){token=m.token;put('bingo.token',token);return;}
-    if(m.type==='error'){if(!state?.host){pin='';put('bingo.pin','');}err(m.message);return;}
+    if(m.type==='error'){if(!state?.host){pin='';put('bingo.pin','');}else if(pin)setTimeout(()=>post('host',{pin}),200);err(m.message);return;}
     if(m.type!=='state')return;
     if(!before){if(isHost && pin)post('host',{pin});if(isPhone && token)post('restore',{token});}
     before=true;
@@ -8878,12 +8891,15 @@ function render(s){
     if(pendingReveal){if(!drum.classList.contains('drawing')){drum.classList.add('drawing');rattle();}ballEl.classList.add('pending');}
     else{if(drum.classList.contains('drawing'))drum.classList.remove('drawing');ballEl.classList.remove('pending');}
     if(revealFx!=null){const b=revealFx;revealFx=null;animate('ball','pop');clack();speak(b);}
-    if(online && state && state.round!==s.round){speak('Nueva partida.',false,'nueva_partida');if(Date.now()-localReset>12000){noticeUntil=Date.now()+7000;setTimeout(()=>{if(Date.now()>=noticeUntil)render(state);},7200);}}
-    $('draw').disabled=locked||s.paused||!!s.winner||s.drawn.length===90;
-    $('mode').disabled=locked||!!s.winner||s.drawn.length===90;
+    if(online && state && state.round!==s.round){$('mode').value='0';speak('Nueva partida.',false,'nueva_partida');if(Date.now()-localReset>12000){noticeUntil=Date.now()+7000;setTimeout(()=>{if(Date.now()>=noticeUntil)render(state);},7200);}}
+    const noPlayers=!s.joined;
+    $('draw').disabled=locked||noPlayers||s.paused||!!s.winner||s.drawn.length===90;
+    $('mode').disabled=locked||noPlayers||!!s.winner||s.drawn.length===90;
+    $('drawHint').hidden=!noPlayers||!s.host;
     $('mode').value=String(s.auto?s.interval:0);
     $('pause').disabled=locked||!!s.winner||s.drawn.length===90;
     text('pause',s.paused?'Reanudar':'Pausar');$('reset').disabled=locked;
+    if(noPlayers&&$('mode').value!=='0')$('mode').value='0';
     $('hostForm').hidden=s.host;$('hostTip').hidden=s.host;$('unlock').disabled=!online;
     const ls=$('lineStatus');
     const notice=Date.now()<noticeUntil?'Partida nueva · si no la has empezado tú, el servidor se ha reiniciado':'';
@@ -8965,9 +8981,9 @@ if(isHost){
   $('joinAddress').onchange=renderQR;$('closeQR').onclick=()=>$('qrDialog').close();
   renderBoard({drawn:[]});
   $('hostForm').onsubmit=e=>{e.preventDefault();err('');pin=$('pin').value;$('pin').value='';post('host',{pin});};
-  $('draw').onclick=()=>{ensureAudio();post('draw');};$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>{ensureAudio();post('mode',{seconds:Number(e.target.value)});};$('pause').onclick=()=>post('pause');
+  $('draw').onclick=()=>{ensureAudio();post('draw');};$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>{if(Date.now()-localReset<800){e.target.value='0';return;}ensureAudio();post('mode',{seconds:Number(e.target.value)});};$('pause').onclick=()=>post('pause');
   $('bigWin').onclick=()=>hideBigWin();
-  $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.')){localReset=Date.now();post('reset');}};
+  $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.')){localReset=Date.now();post('reset');$('mode').value='0';setTimeout(()=>post('mode',{seconds:0}),1200);}};
   $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken)speak('Voz activada.',false,'voz_activada');else stopVoice();syncRepeat(state);};
 }
 if(isPhone){
