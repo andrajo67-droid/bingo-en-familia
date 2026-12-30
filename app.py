@@ -7430,13 +7430,19 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bottom:4px;padding-bottom:10px}body.host .panel{margin-top:10px;padding:13px}body.host .panel h2{margin-bottom:6px}body.host .notice{padding:8px 12px;margin:8px 0 5px}body.host .stage{min-height:153px}body.host .controls,body.host .aux{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}body.host .controls button,body.host .controls select,body.host .aux button{padding:5px 4px;min-height:34px;min-width:0;font-size:clamp(.69rem,1.1vw,.85rem);line-height:1.1}
 @media(min-width:671px) and (max-height:650px){body.host main{padding-top:9px;padding-bottom:0}body.host header{padding-bottom:6px}body.host h1{font-size:clamp(1.8rem,4vw,2.65rem)}body.host .stage{min-height:132px}body.host .drum{width:132px;height:132px}body.host .ball{width:94px;height:94px;font-size:2.95rem}body.host .panel{padding:10px}body.host .notice{padding:7px 10px;margin:5px 0 3px}body.host .board{gap:3px}body.host .board-foot{margin-top:4px}}
 .drum-zone{text-align:center}.stage{position:relative;display:grid;place-items:center;min-height:166px;isolation:isolate;overflow:hidden;margin:0 auto 4px}
-.drum{position:absolute;width:148px;height:148px;opacity:.85;z-index:-1;filter:drop-shadow(0 0 8px #ad7e38);transform-origin:center}.drum.spin{animation:spin .63s ease-out}@keyframes spin{to{transform:rotate(220deg)}}
+.drum{position:absolute;width:148px;height:148px;opacity:.85;z-index:-1;filter:drop-shadow(0 0 8px #ad7e38);transform-origin:center}.drum.spin{animation:spin .63s ease-out}.drum.spin .drum-balls{animation:tumble .63s ease-out}@keyframes tumble{0%{transform:translate(0,0) rotate(0)}35%{transform:translate(3px,-4px) rotate(9deg)}70%{transform:translate(-3px,3px) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}@keyframes spin{to{transform:rotate(220deg)}}
 .ball{width:108px;height:108px;border:4px solid #fff4ce;border-radius:50%;background:radial-gradient(at 34% 25%,#fff9e2,#ffcc72 70%,#be7736);color:#361c12;font:800 3.35rem/1 system-ui;display:grid;place-items:center;box-shadow:0 8px 18px #0007;font-variant-numeric:tabular-nums}.ball.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.76)}68%{transform:scale(1.12)}}
 .controls{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:12px 0}.aux{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:9px}.aux button{font-size:.83rem}
 .board{display:grid;gap:4px;margin-top:8px}.board-row{display:grid;grid-template-columns:minmax(34px,54px) repeat(10,minmax(0,1fr));gap:4px;align-items:center}.board-range{margin:0;color:var(--dim);font-size:.76rem;font-weight:800;white-space:nowrap}.board-tile{min-width:0;min-height:30px;display:grid;grid-template-rows:11px 15px;align-content:center;justify-items:center;gap:1px;border-radius:5px;background:#0e2523;color:#aabcb3;line-height:1;font-variant-numeric:tabular-nums}.board-tile small{color:inherit;font-size:.68rem;font-weight:650;white-space:nowrap}.board-tile strong{font-size:clamp(.77rem,1.35vw,1.02rem);line-height:1}.board-tile.hit{background:#2e6250;color:#fff7db}.board-tile.latest{background:var(--gold);color:#292014}.board-tile.checkingNow{outline:2px solid #ffdd9b;outline-offset:1px;z-index:1}.board-foot{display:flex;justify-content:space-between;gap:6px;margin-top:6px}.board-foot p{margin:0}.player-count{color:var(--dim);font-size:.86rem}.players{white-space:normal;overflow-wrap:anywhere;max-height:3.1em;overflow:auto}.board-tile:not(.hit) strong{grid-row:2}.board-tile.checkingNow:not(.hit){color:#fff7db}.board-titleline{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.board-who{display:flex;align-items:center;gap:7px;min-width:0;max-width:48%}.board-who button{min-height:27px;white-space:nowrap;padding:4px 6px;font-size:.72rem}.board-players{min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.79rem;color:var(--dim)}.ball-caption{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}.ball-caption button{font-size:.76rem;min-height:29px;padding:4px 8px}.recent{margin:8px 0 5px}.recent h3{margin:0 0 4px;font-size:.75rem;color:var(--dim)}.recent-list{display:flex;justify-content:center;gap:5px}.recent-list strong{display:grid;place-items:center;min-width:37px;min-height:30px;border-radius:7px;background:#2e6250;color:#fff7db;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1}.recent-list strong:first-child{background:#3e765e}
 
 .notice{padding:13px 15px;background:#573e24;border:1px solid #b38b56;border-radius:12px;margin:12px 0;font-weight:800;overflow-wrap:anywhere}.notice.good{background:#1c523c;border-color:#6fb88f}.notice.bad{background:#68283e;border-color:#de7c95}.notice.win{background:var(--gold);color:#292014;border-color:#fff0ab;font-size:clamp(1.1rem,3vw,1.55rem)}.checkmeta{margin-top:6px;font-size:.86rem;font-weight:650}.checkstrip{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.checkstrip:empty{display:none}.checkstrip span{border-radius:5px;padding:3px 6px;min-width:29px;text-align:center;font-size:.84rem;background:#245846;color:#fff}.checkstrip span.missing{background:#742b42}.checkstrip span.current{outline:2px solid #ffdd9b;outline-offset:1px}.notice.win .checkstrip span.current{outline-color:#402920}.error{color:#ffd2dc;font-weight:750;margin:7px 0}
-.ticket{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:12px 0}.ticket>*{display:grid;place-items:center;border-radius:5px;aspect-ratio:1;min-width:0;padding:0;min-height:0;font:850 clamp(.84rem,4.1vw,1.55rem)/1 system-ui}.ticket .blank{background:#233f39}.ticket button{background:#fff2cf;color:#402920;border:1px solid #a88c5c}.ticket button[aria-pressed="true"]{background:#277651;color:white;border-color:#abe0bf;text-decoration:line-through}.ticket button:focus-visible{outline-offset:1px}.claims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.claims button{min-height:48px}.phone-ball{color:var(--gold);font-weight:800;font-size:1.05rem}
+.ticket{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:12px 0}.ticket>*{display:grid;place-items:center;border-radius:5px;aspect-ratio:1;min-width:0;padding:0;min-height:0;font:850 clamp(.84rem,4.1vw,1.55rem)/1 system-ui}.ticket .blank{background:#233f39}.ticket button{background:#fff2cf;color:#402920;border:1px solid #a88c5c}.ticket button[aria-pressed="true"]{background:#277651;color:white;border-color:#abe0bf;text-decoration:line-through}.ticket button:focus-visible{outline-offset:1px}.claims{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.claims button{min-height:48px}.phone-last{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.phone-ball{width:66px;height:66px;flex:0 0 auto;border:3px solid #fff4ce;border-radius:50%;background:radial-gradient(at 34% 25%,#fff9e2,#ffcc72 70%,#be7736);color:#361c12;font:800 1.9rem/1 system-ui;display:grid;place-items:center;box-shadow:0 6px 14px #0006;font-variant-numeric:tabular-nums}
+.phone-ball.empty{background:#1b3a34;border-color:#3c5750;color:#c2d5cb;font-size:1.4rem;box-shadow:none}
+.phone-ball.pop{animation:pop .42s ease-out}
+.phone-ball-label{color:var(--dim);font-size:.9rem;font-weight:750;line-height:1.25}
+.phone-hint{margin:0 0 10px;font-weight:800;font-size:.92rem;color:#292014;background:var(--gold);border-radius:8px;padding:6px 9px;display:inline-block}
+.line-status{margin:2px 0 6px;font-weight:750;font-size:.84rem;color:var(--gold)}
 .card-options{display:flex;align-items:center;justify-content:space-between;gap:4px 7px;flex-wrap:wrap;margin:8px 0}.auto-choice{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-size:.875rem;line-height:1.2;cursor:pointer}.auto-choice input{appearance:auto;min-height:0;width:20px;height:20px;margin:0;accent-color:var(--gold);cursor:pointer}.card-options button{font-size:.875rem;padding:6px 9px;min-height:42px}.ticket button[aria-disabled="true"]{cursor:default}
 .players{overflow-wrap:anywhere}.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:3;pointer-events:none;animation:fall 2.5s ease-in both}@keyframes fall{to{transform:translate(45px,110vh) rotate(700deg);opacity:.25}}[hidden]{display:none!important}
 #qrDialog,#nameDialog{width:min(92vw,440px);border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--light);padding:18px;text-align:center}#qrDialog::backdrop,#nameDialog::backdrop{background:#071311c9}.name-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0}#nameStatus{min-height:1.5em;margin-top:8px}#namePlayer{max-width:100%;margin-top:8px}#qrDialog img{width:min(335px,100%);aspect-ratio:1;display:block;margin:12px auto;background:#fff;border-radius:4px}#qrDialog a{display:block;margin:8px auto;overflow-wrap:anywhere}#qrDialog select{max-width:100%;margin-top:6px}
@@ -7455,9 +7461,9 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 <div class="bombo-side"><div class="panel drum-zone">
 <h2>El bombo</h2>
 <div class="stage">
-<svg class="drum" viewBox="0 0 160 160" id="drum" aria-hidden="true"><g fill="none" stroke="#eeb75f" stroke-width="2.5"><circle cx="80" cy="80" r="76"/><circle cx="80" cy="80" r="69"/><ellipse cx="80" cy="80" rx="49" ry="76"/><ellipse cx="80" cy="80" rx="25" ry="76"/><path d="M4 80h152M15 39h130M15 121h130"/></g></svg>
+<svg class="drum" viewBox="0 0 160 160" id="drum" aria-hidden="true"><g fill="none" stroke="#eeb75f" stroke-width="2.5"><circle cx="80" cy="80" r="76"/><circle cx="80" cy="80" r="69"/><ellipse cx="80" cy="80" rx="49" ry="76"/><ellipse cx="80" cy="80" rx="25" ry="76"/><path d="M4 80h152M15 39h130M15 121h130"/></g><g class="drum-balls" fill="#ffcc72" stroke="#fff4ce" stroke-width="1.4"><circle cx="144" cy="80" r="7"/><circle cx="125" cy="35" r="7"/><circle cx="80" cy="16" r="6.5"/><circle cx="35" cy="35" r="7"/><circle cx="16" cy="80" r="7"/><circle cx="35" cy="125" r="6.5"/><circle cx="80" cy="144" r="7"/><circle cx="125" cy="125" r="7"/></g></svg>
 <div id="ball" class="ball" aria-label="Última bola">?</div></div>
-<div class="ball-caption"><p id="progress" class="sub">0 / 90 bolas</p><button id="repeat" type="button" disabled>Repetir última</button></div>
+<p id="lineStatus" class="line-status" hidden></p><div class="ball-caption"><p id="progress" class="sub">0 / 90 bolas</p><button id="repeat" type="button" disabled>Repetir última</button></div>
 <div class="recent" id="recent" hidden><h3>Las 4 anteriores</h3><div class="recent-list" id="recentList" aria-label="Bolas anteriores, de la más reciente a la más antigua"></div></div>
 <div class="controls"><button class="primary" id="draw" disabled>Sacar bola</button><select id="mode" aria-label="Modo del bombo" disabled><option value="0">Manual</option><option value="3">Auto · 3 s</option><option value="5">Auto · 5 s</option><option value="8">Auto · 8 s</option><option value="10">Auto · 10 s</option></select><button id="pause" disabled>Pausar</button></div>
 <div class="aux"><button id="voice" aria-pressed="false">Activar voz</button><button id="showQR" type="button">QR para cartones</button><button id="reset" disabled>Nueva partida</button></div>
@@ -7469,7 +7475,7 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 </section>
 <section id="carton" hidden>
 <div class="panel" id="joinPanel"><h2>Tu cartón</h2><p class="sub">Pon tu nombre para recibir un cartón de 15 números.</p><form id="joinForm"><label for="name">Nombre</label><input id="name" maxlength="28" autocomplete="nickname" placeholder="Tu nombre o apodo" required><button class="primary" id="join" disabled>Entrar</button></form></div>
-<div class="panel" id="cardPanel" hidden><h2 id="cardName"></h2><p id="phoneBall" class="phone-ball">Última bola: ninguna</p><div class="ticket" id="ticket" aria-label="Cartón, tres filas de nueve casillas"></div><div class="card-options"><label class="auto-choice"><input type="checkbox" id="autoMark">Marcar automáticamente</label><button id="changeCard" type="button" disabled>Cambiar cartón</button></div><p class="sub" id="cardTip"></p>
+<div class="panel" id="cardPanel" hidden><h2 id="cardName"></h2><div class="phone-last"><span class="phone-ball empty" id="phoneBall" aria-label="Última bola">?</span><span class="phone-ball-label" id="phoneBallLabel">Todavía no ha salido ninguna bola</span></div><p id="phoneHint" class="phone-hint" hidden></p><div class="ticket" id="ticket" aria-label="Cartón, tres filas de nueve casillas"></div><div class="card-options"><label class="auto-choice"><input type="checkbox" id="autoMark">Marcar automáticamente</label><button id="changeCard" type="button" disabled>Cambiar cartón</button></div><p class="sub" id="cardTip"></p>
 <div class="claims"><button class="primary" id="line" disabled>¡Línea!</button><button class="danger" id="bingo" disabled>¡Bingo!</button></div><p id="lineInfo" class="sub" style="margin-top:8px"></p></div>
 </section>
 <dialog id="nameDialog" aria-labelledby="nameTitle"><h2 id="nameTitle">Grabar nombres para la locutora</h2><p class="sub">Elige a un jugador y graba solo su nombre, antes de jugar o con el bombo en pausa. El clip se queda en esta pestaña; no se envía a nadie.</p><label class="sub" for="namePlayer">Jugador</label> <select id="namePlayer"></select><div class="name-actions"><button id="recordName" class="primary" type="button">Grabar nombre</button><button id="listenName" type="button">Escuchar</button><button id="deleteName" type="button">Borrar</button></div><p id="nameStatus" class="sub" role="status"></p><button id="closeNames" type="button">Cerrar</button></dialog>
@@ -7560,6 +7566,29 @@ function nextVoice(){
     voiceTimeout=setTimeout(systemVoice,4500);
     try{audio.play().catch(systemVoice);}catch{systemVoice();}
   }else systemVoice();
+}
+let audioCtx=null;
+function ensureAudio(){
+  try{
+    if(!audioCtx){const C=window.AudioContext||window.webkitAudioContext;if(C)audioCtx=new C();}
+    if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+  }catch{audioCtx=null;}
+}
+function drumSound(){
+  if(!spoken||!audioCtx||audioCtx.state!=='running')return;
+  try{
+    const t=audioCtx.currentTime,rate=audioCtx.sampleRate,len=Math.floor(rate*.62);
+    const buf=audioCtx.createBuffer(1,len,rate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++){const k=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-k,2)*(.55+.45*Math.sin(k*46));}
+    const src=audioCtx.createBufferSource();src.buffer=buf;
+    const bp=audioCtx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1750;bp.Q.value=.9;
+    const g=audioCtx.createGain();g.gain.setValueAtTime(.34,t);g.gain.exponentialRampToValueAtTime(.001,t+.62);
+    src.connect(bp);bp.connect(g);g.connect(audioCtx.destination);src.start(t);
+    const o=audioCtx.createOscillator();o.type='triangle';
+    o.frequency.setValueAtTime(430,t+.58);o.frequency.exponentialRampToValueAtTime(150,t+.72);
+    const og=audioCtx.createGain();og.gain.setValueAtTime(.0001,t+.57);og.gain.exponentialRampToValueAtTime(.22,t+.6);og.gain.exponentialRampToValueAtTime(.0001,t+.78);
+    o.connect(og);og.connect(audioCtx.destination);o.start(t+.57);o.stop(t+.8);
+  }catch{}
 }
 function animate(id,cls){const el=$(id);el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
 function nameKey(name){return 'bingo.recordedName.'+name;}
@@ -7658,7 +7687,8 @@ function announce(s){
   if(!a){el.hidden=true;return;}
   const line=a.kind==='line';const label=line?'LÍNEA':'BINGO';
   const short=s.result&&!s.result.valid;
-  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}${short?` · ${s.result.missing===1?'falta 1 número':'faltan '+s.result.missing+' números'}`:''}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}…`;
+  const cont=(s.result&&s.result.valid&&line&&!s.winner)?' · continuamos para bingo':'';
+  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}${short?` · ${s.result.missing===1?'falta 1 número':'faltan '+s.result.missing+' números'}`:''}${cont}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}…`;
   el.className='notice'+(s.winner?' win':s.result?(s.result.valid?' good':' bad'):'');el.hidden=false;text('announceText',message);
   text('checkMeta',short?`${line?'Fila '+a.row+' · ':''}Faltan ${s.result.missing} de ${a.total}${s.result.missing_numbers&&s.result.missing_numbers.length?': '+s.result.missing_numbers.join(', '):''}`:`${line?'Fila '+a.row+' · ':''}${a.numbers.length} / ${a.total} números comprobados`);
   const strip=$('checkStrip');const key=JSON.stringify(a.numbers);
@@ -7717,7 +7747,7 @@ function render(s){
   const last=s.drawn.at(-1), locked=!online||!s.host||!!s.checking;
   if(isHost){
     text('ball',last??'?');text('progress',`${s.drawn.length} / 90 bolas${s.paused?' · En pausa':s.drawn.length===90?' · No quedan bolas':''}`);
-    if(online && state && state.round===s.round && s.drawn.length===state.drawn.length+1){animate('drum','spin');animate('ball','pop');speak(last);}
+    if(online && state && state.round===s.round && s.drawn.length===state.drawn.length+1){animate('drum','spin');animate('ball','pop');drumSound();speak(last);}
     if(online && state && state.round!==s.round)speak('Nueva partida.',false,'nueva_partida');
     $('draw').disabled=locked||s.paused||!!s.winner||s.drawn.length===90;
     $('mode').disabled=locked||!!s.winner||s.drawn.length===90;
@@ -7725,6 +7755,9 @@ function render(s){
     $('pause').disabled=locked||!!s.winner||s.drawn.length===90;
     text('pause',s.paused?'Reanudar':'Pausar');$('reset').disabled=locked;
     $('hostForm').hidden=s.host;$('hostTip').hidden=s.host;$('unlock').disabled=!online;
+    const ls=$('lineStatus');
+    const lineText=s.winner?`Línea: ${s.line||'—'} · Bingo: ${s.winner}`:(s.line?`Línea: ${s.line} · continuamos para bingo`:'');
+    ls.hidden=!lineText;if(lineText)text('lineStatus',lineText);
     renderBoard(s);renderRecent(s.drawn);
     const playerSummary=`Jugadores (${s.players.length})${s.players.length?' · '+s.players.join(' · '):''}`;
     text('players',playerSummary);$('players').title=playerSummary;
@@ -7734,8 +7767,20 @@ function render(s){
   if(isPhone){
     $('join').disabled=!online;$('joinPanel').hidden=!!s.me;$('cardPanel').hidden=!s.me;
     if(!s.me)return;
-    text('cardName','Cartón de '+s.me.name);text('phoneBall','Última bola: '+(last??'ninguna'));
-    text('lineInfo',s.line?(s.winner?`Línea de ${s.line}.`:`Línea de ${s.line}. Ahora se juega a bingo.`):'');
+    text('cardName','Cartón de '+s.me.name);
+    const pb=$('phoneBall');
+    if(last==null){if(pb.textContent!=='?'){pb.textContent='?';}pb.classList.add('empty');text('phoneBallLabel','Todavía no ha salido ninguna bola');}
+    else if(pb.textContent!==String(last)){pb.textContent=last;pb.classList.remove('empty');animate('phoneBall','pop');text('phoneBallLabel','Última bola');}
+    const drawnSet=new Set(s.drawn);
+    const rowLeft=s.me.card.map(r=>r.filter(n=>n!==null&&!drawnSet.has(n)).length);
+    const bingoLeft=s.me.card.flat().filter(n=>n!==null&&!drawnSet.has(n)).length;
+    let hintText='';
+    if(!s.winner){
+      if(bingoLeft===1)hintText='¡Te falta 1 número para BINGO!';
+      else if(!s.line&&Math.min(...rowLeft)===1)hintText='Te falta 1 número para línea';
+    }
+    const hint=$('phoneHint');hint.hidden=!hintText;if(hintText)text('phoneHint',hintText);
+    text('lineInfo',s.line?(s.winner?`Línea de ${s.line}.`:`Línea de ${s.line}. Continuamos para bingo.`):'');
     $('line').disabled=!online||!!s.checking||!!s.winner||!!s.line;
     $('bingo').disabled=!online||!!s.checking||!!s.winner;
     $('changeCard').hidden=s.drawn.length>0;
@@ -7789,9 +7834,9 @@ if(isHost){
   $('joinAddress').onchange=renderQR;$('closeQR').onclick=()=>$('qrDialog').close();
   renderBoard({drawn:[]});
   $('hostForm').onsubmit=e=>{e.preventDefault();err('');pin=$('pin').value;$('pin').value='';post('host',{pin});};
-  $('draw').onclick=()=>post('draw');$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>post('mode',{seconds:Number(e.target.value)});$('pause').onclick=()=>post('pause');
+  $('draw').onclick=()=>{ensureAudio();post('draw');};$('repeat').onclick=()=>{if(!$('repeat').disabled)speak(state.drawn.at(-1));};$('mode').onchange=e=>{ensureAudio();post('mode',{seconds:Number(e.target.value)});};$('pause').onclick=()=>post('pause');
   $('reset').onclick=()=>{if(confirm('¿Empezar de cero? Se borrarán las bolas y se repartirán cartones nuevos con los mismos nombres.'))post('reset');};
-  $('voice').onclick=()=>{if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken)speak('Voz activada.',false,'voz_activada');else stopVoice();syncRepeat(state);};
+  $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken)speak('Voz activada.',false,'voz_activada');else stopVoice();syncRepeat(state);};
 }
 if(isPhone){
   $('joinForm').onsubmit=e=>{e.preventDefault();err('');post('join',{name:$('name').value});};
