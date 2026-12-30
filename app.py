@@ -8143,7 +8143,7 @@ class Game:
     def state(self, client):
         online = {c.token for c in self.clients if c.token}
         return dict(type='state', round=self.round, drawn=self.drawn, auto=self.auto,
-                    history=self.history, joined=len(self.players),
+                    history=self.history, joined=len(self.players), build=BUILD,
                     paused=self.paused, interval=self.interval, checking=self.checking,
                     result=self.result, line=self.line, winner=self.winner, host=client.host,
                     me=self.players.get(client.token),
@@ -8355,7 +8355,7 @@ def scheme_of(request):
 def make_app(game, clips=None):
     if clips is None:
         clips = load_voice_clips()
-    page = PAGE.replace('__BINGO_VOICE_PACK__', json.dumps(sorted(clips)))
+    page = PAGE.replace('__BINGO_VOICE_PACK__', json.dumps(sorted(clips))).replace('__BINGO_BUILD__', BUILD)
     ips = local_ips()
 
     def on_lan(request):
@@ -8479,6 +8479,7 @@ def local_ips():
     return sorted(home, key=lambda ip: ipaddress.ip_address(ip).is_link_local)
 
 
+BUILD = '2026-12-30-1650'
 PAGE = r'''<!doctype html>
 <html lang="es">
 <head>
@@ -8497,7 +8498,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .playfield{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2.15fr);gap:14px;align-items:start}@media(max-width:670px){.playfield{grid-template-columns:1fr}}
 body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bottom:4px;padding-bottom:10px}body.host .panel{margin-top:10px;padding:13px}body.host .panel h2{margin-bottom:6px}body.host .notice{padding:8px 12px;margin:8px 0 5px}body.host .stage{min-height:153px}body.host .controls,body.host .aux{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}body.host .controls button,body.host .controls select,body.host .aux button{padding:5px 4px;min-height:34px;min-width:0;font-size:clamp(.69rem,1.1vw,.85rem);line-height:1.1}
 @media(min-width:671px) and (max-height:650px){body.host main{padding-top:9px;padding-bottom:0}body.host header{padding-bottom:6px}body.host h1{font-size:clamp(1.8rem,4vw,2.65rem)}body.host .stage{min-height:132px}body.host .drum{width:132px;height:132px}body.host .ball{width:94px;height:94px;font-size:2.95rem}body.host .panel{padding:10px}body.host .notice{padding:7px 10px;margin:5px 0 3px}body.host .board{gap:3px}body.host .board-foot{margin-top:4px}}
-.big-win{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 32%,#13453eee,#030f0df7 72%)}.big-win[hidden]{display:none}.big-kicker{margin:0;font-size:clamp(.95rem,2.2vw,1.4rem);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:800}.big-name{margin:0;font-size:clamp(2rem,6.4vw,4.8rem);line-height:1.02;color:#fff7db;text-shadow:0 6px 26px #000a}.big-card{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(520px,84vw);margin:4px auto 0}.big-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#123029;color:#9fb6ac;font-weight:800;font-size:clamp(.72rem,1.9vw,1.2rem);font-variant-numeric:tabular-nums}.big-cell.blank{background:#0a1e1a}.big-cell.hit{background:#2e6250;color:#fff7db}.big-cell.win{background:var(--gold);color:#292014;box-shadow:inset 0 0 0 2px #fff4ce}.big-score{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin:4px 0 0;font-size:clamp(.85rem,1.8vw,1.1rem);color:#cfe0d6}.big-score b{color:var(--gold)}.big-tip{margin:2px 0 0;font-size:.82rem;color:#8ba79c}.draw-hint{margin:6px 0 0;font-size:.82rem;line-height:1.25;color:#292014;background:var(--gold);border-radius:7px;padding:5px 8px;text-align:center}
+.big-win{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 32%,#13453eee,#030f0df7 72%)}.big-win[hidden]{display:none}.big-kicker{margin:0;font-size:clamp(.95rem,2.2vw,1.4rem);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:800}.big-name{margin:0;font-size:clamp(2rem,6.4vw,4.8rem);line-height:1.02;color:#fff7db;text-shadow:0 6px 26px #000a}.big-card{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(520px,84vw);margin:4px auto 0}.big-cell{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#123029;color:#9fb6ac;font-weight:800;font-size:clamp(.72rem,1.9vw,1.2rem);font-variant-numeric:tabular-nums}.big-cell.blank{background:#0a1e1a}.big-cell.hit{background:#2e6250;color:#fff7db}.big-cell.win{background:var(--gold);color:#292014;box-shadow:inset 0 0 0 2px #fff4ce}.big-score{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;margin:4px 0 0;font-size:clamp(.85rem,1.8vw,1.1rem);color:#cfe0d6}.big-score b{color:var(--gold)}.big-tip{margin:2px 0 0;font-size:.82rem;color:#8ba79c}.old-build{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:70;background:var(--gold);color:#292014;font-weight:800;border-radius:9px;padding:7px 12px;box-shadow:0 6px 18px #0007;display:flex;gap:8px;align-items:center}
+.old-build[hidden]{display:none}
+.old-build button{min-height:28px;padding:3px 9px;font-size:.85rem}
+.draw-hint{margin:6px 0 0;font-size:.82rem;line-height:1.25;color:#292014;background:var(--gold);border-radius:7px;padding:5px 8px;text-align:center}
 .drum-zone{text-align:center}.stage{position:relative;display:grid;place-items:center;min-height:166px;isolation:isolate;overflow:hidden;margin:0 auto 4px}
 .drum{position:absolute;width:148px;height:148px;opacity:.85;z-index:-1;filter:drop-shadow(0 0 8px #ad7e38);transform-origin:center}.drum.spin{animation:spin .63s ease-out}.drum.spin .drum-balls{animation:tumble .63s ease-out}@keyframes tumble{0%{transform:translate(0,0) rotate(0)}35%{transform:translate(3px,-4px) rotate(9deg)}70%{transform:translate(-3px,3px) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}@keyframes spin{to{transform:rotate(220deg)}}.drum.drawing{animation:spin 1.05s cubic-bezier(.22,.06,.36,1)}.drum.drawing .drum-balls{animation:none}.drum.drawing .drum-balls circle{animation:air .34s ease-in-out infinite alternate}.drum.drawing .drum-balls circle:nth-child(2){animation-delay:-.12s;animation-duration:.4s}.drum.drawing .drum-balls circle:nth-child(3){animation-delay:-.24s;animation-duration:.36s}.drum.drawing .drum-balls circle:nth-child(4){animation-delay:-.06s;animation-duration:.44s}.drum.drawing .drum-balls circle:nth-child(5){animation-delay:-.3s;animation-duration:.38s}.drum.drawing .drum-balls circle:nth-child(6){animation-delay:-.18s;animation-duration:.42s}.drum.drawing .drum-balls circle:nth-child(7){animation-delay:-.27s;animation-duration:.35s}.drum.drawing .drum-balls circle:nth-child(8){animation-delay:-.09s;animation-duration:.46s}@keyframes air{0%{transform:translate(0,0)}50%{transform:translate(5px,-6px)}100%{transform:translate(-4px,5px)}}.drum-inner{opacity:0}.drum.drawing .drum-inner{opacity:1}.drum.drawing .drum-inner circle{animation:air2 .3s ease-in-out infinite alternate}.drum.drawing .drum-inner circle:nth-child(2){animation-delay:-.11s;animation-duration:.26s}.drum.drawing .drum-inner circle:nth-child(3){animation-delay:-.05s;animation-duration:.33s}.drum.drawing .drum-inner circle:nth-child(4){animation-delay:-.19s;animation-duration:.28s}.drum.drawing .drum-inner circle:nth-child(5){animation-delay:-.23s;animation-duration:.31s}.drum.drawing .drum-inner circle:nth-child(6){animation-delay:-.14s;animation-duration:.24s}@keyframes air2{0%{transform:translate(0,0)}45%{transform:translate(-7px,-8px)}100%{transform:translate(6px,7px)}}@media(prefers-reduced-motion:reduce){.drum.drawing .drum-inner circle{animation:none}}.ball.pending{background:transparent;border-color:#eeb75f;box-shadow:0 0 24px #eeb75f55;color:transparent}@media(prefers-reduced-motion:reduce){.drum.drawing,.drum.drawing .drum-balls circle{animation:none}}
 .ball{width:108px;height:108px;border:4px solid #fff4ce;border-radius:50%;background:radial-gradient(at 34% 25%,#fff9e2,#ffcc72 70%,#be7736);color:#361c12;font:800 3.35rem/1 system-ui;display:grid;place-items:center;box-shadow:0 8px 18px #0007;font-variant-numeric:tabular-nums}.ball.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.76)}68%{transform:scale(1.12)}}
@@ -8525,6 +8529,7 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 <section id="home" class="panel" hidden><h2>¿Dónde vas a jugar?</h2><p class="sub">Abre el bombo en la pantalla grande. Cada jugador abre su cartón en el móvil.</p><div class="choice"><a class="btn primary" href="/bombo">Abrir el bombo</a><a class="btn" href="/carton">Abrir mi cartón</a></div></section>
 <div id="announcement" class="notice" hidden><div id="announceText" role="status" aria-live="polite"></div><div id="checkMeta" class="checkmeta"></div><div id="checkStrip" class="checkstrip" aria-label="Números comprobados"></div></div>
 <div id="error" class="error" role="alert" hidden></div>
+<div id="oldBuild" class="old-build" hidden>Hay una versión nueva del bingo. <button type="button" onclick="location.reload()">Recargar</button></div>
 <div id="bigWin" class="big-win" hidden>
 <p class="big-kicker" id="bigKicker">Línea</p>
 <h2 class="big-name" id="bigName"></h2>
@@ -8591,6 +8596,7 @@ function preloadClips(){
   for(let i=0;i<6;i++)worker();
 }
 const joinURLs = __BINGO_JOIN_URLS__;
+const BUILD='__BINGO_BUILD__';
 const audio = isHost ? new Audio() : null;
 const playerRecordings = new Map();
 let nameRecorder, nameStream, nameTimer, nameBusy=false, nameDiscard=false, namePreview;
@@ -8704,7 +8710,7 @@ function clack(){
     o.connect(og);og.connect(audioCtx.destination);o.start(t);o.stop(t+.24);
   }catch{}
 }
-const REVEAL_MS=900, reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REVEAL_MS=isPhone?1020:900, reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let gateRound=null, gateCount=0, gateTimer=null, pendingReveal=false, revealFx=null;
 function gated(s,live){
   if(s.round!==gateRound){gateRound=s.round;gateCount=s.drawn.length;clearTimeout(gateTimer);gateTimer=null;pendingReveal=false;revealFx=null;return s.drawn;}
@@ -8913,6 +8919,10 @@ function renderMarks(s){
 }
 function render(s){
   status();syncRepeat(s);if(!s)return;
+  if(s.build&&s.build!==BUILD){
+    $('oldBuild').hidden=false;
+    if(isPhone&&!s.drawn.length&&!s.me&&!s.checking){location.reload();return;}
+  }
   announce(s);
   const live=!!(online&&state&&state.round===s.round);
   const drawn=gated(s,live), last=drawn.at(-1), locked=!online||!s.host||!!s.checking;
