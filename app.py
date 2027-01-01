@@ -29,6 +29,7 @@ PUBLIC_URL = os.environ.get('BINGO_PUBLIC_URL', '').strip().rstrip('/')
 LAN_ONLY = os.environ.get('BINGO_LAN_ONLY', '0' if PUBLIC_URL else '1').strip() != '0'
 INTERVALS = (3, 5, 8, 10)
 MAX_PLAYERS = 100
+MAX_CARDS = 3
 MAX_CONNECTIONS = 150
 CHECK_INTRO = 4.2
 CHECK_STEP = 1.65
@@ -8138,7 +8139,15 @@ class Game:
         self.line = None
         self.winner = None
         for player in self.players.values():
-            player['card'] = new_card()
+            player['cards'] = [new_card() for _ in player['cards']]
+
+    def player_state(self, token):
+        player = self.players.get(token)
+        if player is None:
+            return None
+        cards = player['cards']
+        # 'card' se mantiene para las pestañas antiguas: es el primer cartón.
+        return dict(name=player['name'], card=cards[0], cards=cards, total=len(cards))
 
     def state(self, client):
         online = {c.token for c in self.clients if c.token}
@@ -8146,7 +8155,7 @@ class Game:
                     history=self.history, joined=len(self.players), build=BUILD,
                     paused=self.paused, interval=self.interval, checking=self.checking,
                     result=self.result, line=self.line, winner=self.winner, host=client.host,
-                    me=self.players.get(client.token),
+                    me=self.player_state(client.token), maxcards=MAX_CARDS,
                     players=[p['name'] for t, p in self.players.items() if t in online])
 
     def send(self, c, msg):
@@ -8187,7 +8196,7 @@ class Game:
             self.auto = False
         self.publish()
 
-    def claim(self, c, kind):
+    def claim(self, c, kind, index=0):
         if not c.token or kind not in ('line', 'bingo'):
             return self.error(c, 'Primero entra con tu nombre.')
         if self.checking or self.winner:
@@ -8197,8 +8206,12 @@ class Game:
         if kind == 'line' and self.line is not None:
             return self.error(c, 'La línea ya está adjudicada. Ahora se juega a bingo.')
         player = self.players[c.token]
+        cards = player['cards']
+        if type(index) is not int or not 0 <= index < len(cards):
+            index = 0
+        card = cards[index]
         drawn = set(self.drawn)
-        rows = [[n for n in row if n is not None] for row in player['card']]
+        rows = [[n for n in row if n is not None] for row in card]
         if kind == 'line':
             # Si no hay línea completa, se comprueba la fila más cercana; en empate, la de arriba.
             row_index = max(range(3), key=lambda i: sum(n in drawn for n in rows[i]))
@@ -8209,7 +8222,8 @@ class Game:
         self.stop_timer()
         self.checking = dict(kind=kind, name=player['name'], numbers=[], total=len(numbers),
                              row=None if row_index is None else row_index + 1,
-                             card=player['card'], row_numbers=list(numbers))
+                             card=card, card_index=index, cards_total=len(cards),
+                             row_numbers=list(numbers))
         self.publish()
         self.claim_task = asyncio.create_task(self.check_claim(numbers, drawn))
 
@@ -8267,8 +8281,11 @@ class Game:
                 return self.error(c, 'Ese nombre ya está en uso. Prueba con un apodo distinto.')
             if len(self.players) >= MAX_PLAYERS:
                 return self.error(c, 'Ya no quedan plazas.')
+            count = msg.get('cards', 1)
+            if type(count) is not int or not 1 <= count <= MAX_CARDS:
+                count = 1
             c.token = secrets.token_urlsafe(24)
-            self.players[c.token] = dict(name=name, card=new_card())
+            self.players[c.token] = dict(name=name, cards=[new_card() for _ in range(count)])
             self.send(c, dict(type='token', token=c.token))
             self.publish()
         elif op == 'restore':
@@ -8287,14 +8304,14 @@ class Game:
                 return self.error(c, 'La partida ha cambiado. Vuelve a intentarlo.')
             if self.drawn or self.checking or self.result:
                 return self.error(c, 'Solo puedes cambiar el cartón antes de la primera bola y fuera de una comprobación.')
-            replacement = new_card()
-            while replacement == player['card']:
-                replacement = new_card()
-            player['card'] = replacement
+            replacement = [new_card() for _ in player['cards']]
+            while any(new == old for new in replacement for old in player['cards']):
+                replacement = [new_card() for _ in player['cards']]
+            player['cards'] = replacement
             self.publish()
         elif op == 'claim':
             if msg.get('round') == self.round:
-                self.claim(c, msg.get('kind'))
+                self.claim(c, msg.get('kind'), msg.get('card', 0))
         elif op in ('draw', 'mode', 'pause', 'reset'):
             if not c.host:
                 return self.error(c, 'Para manejar el bombo hace falta su código.')
@@ -8479,7 +8496,7 @@ def local_ips():
     return sorted(home, key=lambda ip: ipaddress.ip_address(ip).is_link_local)
 
 
-BUILD = '2026-12-30-1650'
+BUILD = '2027-01-01-2050'
 PAGE = r'''<!doctype html>
 <html lang="es">
 <head>
@@ -8517,6 +8534,8 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 .phone-hint{margin:0 0 10px;font-weight:800;font-size:.92rem;color:#292014;background:var(--gold);border-radius:8px;padding:6px 9px;display:inline-block}
 .line-status{margin:2px 0 6px;font-weight:750;font-size:.84rem;color:var(--gold)}
 .card-options{display:flex;align-items:center;justify-content:space-between;gap:4px 7px;flex-wrap:wrap;margin:8px 0}.auto-choice{display:inline-flex;align-items:center;gap:6px;min-height:42px;font-size:.875rem;line-height:1.2;cursor:pointer}.auto-choice input{appearance:auto;min-height:0;width:20px;height:20px;margin:0;accent-color:var(--gold);cursor:pointer}.card-options button{font-size:.875rem;padding:6px 9px;min-height:42px}.ticket button[aria-disabled="true"]{cursor:default}
+.card-count{border:0;padding:0;margin:4px 0 0}.card-count legend{padding:0;font-size:.9rem;font-weight:750;color:var(--dim)}.card-count-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.card-count-options label{position:relative;cursor:pointer}.card-count-options input{position:absolute;opacity:0;width:1px;height:1px}.card-count-options span{display:grid;place-items:center;min-height:50px;border:1px solid var(--line);border-radius:10px;background:#12302c;font-weight:800;font-size:1.15rem}.card-count-options input:checked+span{background:var(--gold);border-color:#fff0ab;color:#292014}.card-count-options input:focus-visible+span{outline:2px solid #ffdd9b;outline-offset:2px}#joinForm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}#joinForm .card-count,#joinForm #join{grid-column:1/-1}#joinForm #join{width:100%}
+.cards{display:grid;gap:10px;margin-top:2px}.card-block{border:1px solid var(--line);border-radius:12px;padding:8px 8px 6px;background:#122c29}.cards.single .card-block{border:0;padding:0;background:none}.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 4px}.card-title{font-weight:800;font-size:.92rem}.card-left{color:var(--dim);font-size:.8rem;font-variant-numeric:tabular-nums}.cards .ticket{margin:0}.cards.multi .ticket{gap:3px}.cards.multi .ticket>*{font-size:clamp(.8rem,3.6vw,1.25rem)}.claims.compact{gap:6px;margin-top:7px}.claims.compact button{min-height:40px;font-size:.95rem}
 .players{overflow-wrap:anywhere}.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:3;pointer-events:none;animation:fall 2.5s ease-in both}@keyframes fall{to{transform:translate(45px,110vh) rotate(700deg);opacity:.25}}[hidden]{display:none!important}
 #qrDialog,#nameDialog{width:min(92vw,440px);border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--light);padding:18px;text-align:center}#qrDialog::backdrop,#nameDialog::backdrop{background:#071311c9}.name-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0}#nameStatus{min-height:1.5em;margin-top:8px}#namePlayer{max-width:100%;margin-top:8px}#qrDialog img{width:min(335px,100%);aspect-ratio:1;display:block;margin:12px auto;background:#fff;border-radius:4px}#qrDialog a{display:block;margin:8px auto;overflow-wrap:anywhere}#qrDialog select{max-width:100%;margin-top:6px}
 @media(min-width:1550px) and (min-height:860px){body.host main{width:min(1460px,100% - 72px);padding-top:22px}body.host h1{font-size:4.05rem}body.host .panel{padding:16px}body.host .panel h2{font-size:1.28rem}body.host .board-row{grid-template-columns:68px repeat(10,minmax(0,1fr));gap:5px}body.host .board{gap:5px}body.host .board-range{font-size:.94rem}body.host .board-tile{min-height:45px;grid-template-rows:15px 22px}body.host .board-tile small{font-size:.86rem}body.host .board-tile strong{font-size:1.45rem}body.host .stage{min-height:202px}body.host .drum{width:190px;height:190px}body.host .ball{width:136px;height:136px;font-size:4.1rem}body.host .recent-list strong{min-width:46px;min-height:39px;font-size:1.55rem}body.host .ball-caption button{font-size:.86rem;min-height:36px}body.host .controls button,body.host .controls select,body.host .aux button{min-height:39px;font-size:.97rem}}
@@ -8556,9 +8575,8 @@ body.host main{padding-top:16px;padding-bottom:10px}body.host header{margin-bott
 </div>
 </section>
 <section id="carton" hidden>
-<div class="panel" id="joinPanel"><h2>Tu cartón</h2><p class="sub">Pon tu nombre para recibir un cartón de 15 números.</p><form id="joinForm"><label for="name">Nombre</label><input id="name" maxlength="28" autocomplete="nickname" placeholder="Tu nombre o apodo" required><button class="primary" id="join" disabled>Entrar</button></form></div>
-<div class="panel" id="cardPanel" hidden><h2 id="cardName"></h2><div class="phone-last"><span class="phone-ball empty" id="phoneBall" aria-label="Última bola">?</span><span class="phone-ball-label" id="phoneBallLabel">Todavía no ha salido ninguna bola</span></div><p id="phoneHint" class="phone-hint" hidden></p><div class="ticket" id="ticket" aria-label="Cartón, tres filas de nueve casillas"></div><div class="card-options"><label class="auto-choice"><input type="checkbox" id="autoMark">Marcar automáticamente</label><button id="changeCard" type="button" disabled>Cambiar cartón</button></div><p class="sub" id="cardTip"></p>
-<div class="claims"><button class="primary" id="line" disabled>¡Línea!</button><button class="danger" id="bingo" disabled>¡Bingo!</button></div><p id="lineInfo" class="sub" style="margin-top:8px"></p></div>
+<div class="panel" id="joinPanel"><h2>Tu cartón</h2><p class="sub">Pon tu nombre y elige cuántos cartones quieres. Con más cartones el bingo sale antes.</p><form id="joinForm"><label for="name">Nombre</label><input id="name" maxlength="28" autocomplete="nickname" placeholder="Tu nombre o apodo" required><fieldset class="card-count"><legend>Cartones</legend><div class="card-count-options"><label><input type="radio" name="cards" value="1" checked><span>1</span></label><label><input type="radio" name="cards" value="2"><span>2</span></label><label><input type="radio" name="cards" value="3"><span>3</span></label></div></fieldset><button class="primary" id="join" disabled>Entrar</button></form></div>
+<div class="panel" id="cardPanel" hidden><h2 id="cardName"></h2><div class="phone-last"><span class="phone-ball empty" id="phoneBall" aria-label="Última bola">?</span><span class="phone-ball-label" id="phoneBallLabel">Todavía no ha salido ninguna bola</span></div><p id="phoneHint" class="phone-hint" hidden></p><div id="cards" class="cards"></div><div class="card-options"><label class="auto-choice"><input type="checkbox" id="autoMark">Marcar automáticamente</label><button id="changeCard" type="button" disabled>Cambiar cartón</button></div><p class="sub" id="cardTip"></p><p id="lineInfo" class="sub" style="margin-top:8px"></p></div>
 </section>
 <dialog id="nameDialog" aria-labelledby="nameTitle"><h2 id="nameTitle">Grabar nombres para la locutora</h2><p class="sub">Elige a un jugador y graba solo su nombre, antes de jugar o con el bombo en pausa. El clip se queda en esta pestaña; no se envía a nadie.</p><label class="sub" for="namePlayer">Jugador</label> <select id="namePlayer"></select><div class="name-actions"><button id="recordName" class="primary" type="button">Grabar nombre</button><button id="listenName" type="button">Escuchar</button><button id="deleteName" type="button">Borrar</button></div><p id="nameStatus" class="sub" role="status"></p><button id="closeNames" type="button">Cerrar</button></dialog>
 <dialog id="qrDialog" aria-labelledby="qrTitle"><h2 id="qrTitle">Escanea para recibir tu cartón</h2><p class="sub">Conecta el móvil a la misma Wi-Fi de casa y apunta la cámara al QR.</p><img id="cartonQR" alt="Código QR para abrir el cartón" hidden><label id="joinAddressLabel" for="joinAddress" class="sub" hidden>Dirección de red</label><select id="joinAddress" hidden></select><a id="qrLink" hidden></a><p id="qrNoIP" class="sub" hidden>No se encontró la dirección del servidor. Abre el bombo usando la dirección local que sale en la consola.</p><button id="closeQR" type="button">Cerrar</button></dialog>
@@ -8570,7 +8588,8 @@ const isHost = location.pathname === '/bombo', isPhone = location.pathname === '
 $(isHost?'bombo':isPhone?'carton':'home').hidden = false;
 if (isPhone) document.body.classList.add('phone');
 if (isHost) document.body.classList.add('host');
-let ws, state, before, online = false, retry = 500, spoken = false, marks = new Set(), cardKey = '', marksKey = '';
+let ws, state, before, online = false, retry = 500, spoken = false, marksPrefix = '', cardsKey = '';
+let marksByCard = [], cardEls = [];
 let noticeUntil=0, everOnline=false, localReset=0;
 let pin = get('bingo.pin'), token = get('bingo.token');
 const autoKey='bingo.autoMark';
@@ -8827,7 +8846,8 @@ function announce(s){
   const line=a.kind==='line';const label=line?'LÍNEA':'BINGO';
   const short=s.result&&!s.result.valid;
   const cont=(s.result&&s.result.valid&&line&&!s.winner)?' · continuamos para bingo':'';
-  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}${short?` · ${s.result.missing===1?'falta 1 número':'faltan '+s.result.missing+' números'}`:''}${cont}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}…`;
+  const cardLabel=a.cards_total>1?` · cartón ${a.card_index+1} de ${a.cards_total}`:'';
+  const message=s.result?`${s.winner?'✦ ':''}${label} ${s.result.valid?(line?'VÁLIDA':'VÁLIDO'):(line?'NO VÁLIDA':'NO VÁLIDO')} · ${a.name}${cardLabel}${short?` · ${s.result.missing===1?'falta 1 número':'faltan '+s.result.missing+' números'}`:''}${cont}`:`Comprobando ${line?'línea':'bingo'} de ${a.name}${cardLabel}…`;
   el.className='notice'+(s.winner?' win':s.result?(s.result.valid?' good':' bad'):'');el.hidden=false;text('announceText',message);
   text('checkMeta',short?`${line?'Fila '+a.row+' · ':''}Faltan ${s.result.missing} de ${a.total}${s.result.missing_numbers&&s.result.missing_numbers.length?': '+s.result.missing_numbers.join(', '):''}`:`${line?'Fila '+a.row+' · ':''}${a.numbers.length} / ${a.total} números comprobados`);
   const strip=$('checkStrip');const key=JSON.stringify(a.numbers);
@@ -8906,15 +8926,90 @@ function syncRepeat(s){
   $('repeat').disabled=!online||!s?.host||!s.drawn.length||!!s.checking||!spoken;
   $('repeat').title=spoken?'Repite la última bola sin sacar otra':'Activa la voz para repetir la última bola';
 }
-function renderMarks(s){
-  const marked=autoMark?new Set(s.drawn):marks;
-  $('autoMark').checked=autoMark;
-  for(const x of $('ticket').querySelectorAll('button')){
-    x.setAttribute('aria-pressed',marked.has(Number(x.textContent)));
-    x.setAttribute('aria-disabled',autoMark);
+function setText(el,t){if(el&&el.textContent!==t)el.textContent=t;}
+function marksFor(i){
+  if(!marksByCard[i]){
+    const key=cardsKey+'#'+i;
+    let saved=null;try{saved=JSON.parse(get(marksPrefix+key));}catch{}
+    marksByCard[i]=new Set(saved?.cardKey===key?saved.numbers:[]);
   }
+  return marksByCard[i];
+}
+function saveMarks(i){
+  const key=cardsKey+'#'+i;
+  put(marksPrefix+key,JSON.stringify({cardKey:key,numbers:[...marksFor(i)]}));
+}
+function buildCards(s,cards){
+  cardsKey=JSON.stringify([s.round,cards]);
+  marksByCard.length=0;cardEls.length=0;
+  const n=cards.length, host=$('cards');
+  host.className='cards '+(n>1?'multi':'single');
+  host.replaceChildren();
+  cards.forEach((card,i)=>{
+    const block=document.createElement('div');block.className='card-block';
+    let left=null;
+    if(n>1){
+      const head=document.createElement('div');head.className='card-head';
+      const title=document.createElement('span');title.className='card-title';title.textContent='Cartón '+(i+1);
+      left=document.createElement('span');left.className='card-left';
+      head.append(title,left);block.append(head);
+    }
+    const ticket=document.createElement('div');ticket.className='ticket';
+    ticket.setAttribute('aria-label','Cartón '+(i+1)+', tres filas de nueve casillas');
+    const cells=[];
+    for(const value of card.flat()){
+      const x=document.createElement(value===null?'span':'button');
+      if(value===null){x.className='blank';x.setAttribute('aria-hidden','true');}
+      else{
+        x.textContent=value;x.type='button';
+        x.onclick=()=>{
+          if(autoMark)return;
+          const set=marksFor(i);
+          if(set.has(value))set.delete(value);else set.add(value);
+          x.setAttribute('aria-pressed',set.has(value));saveMarks(i);
+        };
+      }
+      cells.push(x);ticket.append(x);
+    }
+    block.append(ticket);
+    const claims=document.createElement('div');claims.className='claims'+(n>1?' compact':'');
+    const lineBtn=document.createElement('button');lineBtn.type='button';lineBtn.className='primary';lineBtn.textContent='¡Línea!';
+    lineBtn.onclick=()=>{err('');post('claim',{kind:'line',card:i});};
+    const bingoBtn=document.createElement('button');bingoBtn.type='button';bingoBtn.className='danger';bingoBtn.textContent='¡Bingo!';
+    bingoBtn.onclick=()=>{err('');post('claim',{kind:'bingo',card:i});};
+    claims.append(lineBtn,bingoBtn);block.append(claims);
+    host.append(block);
+    cardEls.push({cells,line:lineBtn,bingo:bingoBtn,left});
+  });
+}
+function renderCards(s,cards,drawnSet){
+  const n=cards.length;
+  const stats=cards.map(card=>{
+    const rowLeft=card.map(row=>row.filter(value=>value!==null&&!drawnSet.has(value)).length);
+    return {left:card.flat().filter(value=>value!==null&&!drawnSet.has(value)).length,minRow:Math.min(...rowLeft)};
+  });
+  cardEls.forEach((els,i)=>{
+    const marked=autoMark?drawnSet:marksFor(i);
+    for(const x of els.cells){
+      if(!x.textContent)continue;
+      x.setAttribute('aria-pressed',marked.has(Number(x.textContent)));
+      x.setAttribute('aria-disabled',autoMark);
+    }
+    if(els.left)setText(els.left,stats[i].left===0?'completo':(stats[i].left===1?'falta 1':'faltan '+stats[i].left));
+    els.line.disabled=!online||!!s.checking||!!s.winner||!!s.line;
+    els.bingo.disabled=!online||!!s.checking||!!s.winner;
+  });
+  $('autoMark').checked=autoMark;
+  let hintText='';
+  if(!s.winner){
+    const oneBingo=stats.findIndex(x=>x.left===1);
+    const oneLine=s.line?null:stats.findIndex(x=>x.minRow===1);
+    if(oneBingo>=0)hintText=n>1?('¡Cartón '+(oneBingo+1)+': te falta 1 número para BINGO!'):'¡Te falta 1 número para BINGO!';
+    else if(oneLine>=0)hintText=n>1?('Cartón '+(oneLine+1)+': te falta 1 número para línea'):'Te falta 1 número para línea';
+  }
+  const hint=$('phoneHint');hint.hidden=!hintText;if(hintText)setText(hint,hintText);
   const modeTip=autoMark?'Se marcan las bolas que salen.':'Toca un número para marcarlo.';
-  const changeTip=s.drawn.length?'':' Puedes cambiar de cartón antes de la primera bola.';
+  const changeTip=s.drawn.length?'':' Puedes cambiar los cartones antes de la primera bola.';
   text('cardTip',modeTip+changeTip);
 }
 function render(s){
@@ -8955,36 +9050,20 @@ function render(s){
   if(isPhone){
     $('join').disabled=!online;$('joinPanel').hidden=!!s.me;$('cardPanel').hidden=!s.me;
     if(!s.me)return;
-    text('cardName','Cartón de '+s.me.name);
+    const cards=s.me.cards||[s.me.card];
+    const n=cards.length;
+    text('cardName',(n>1?'Cartones de ':'Cartón de ')+s.me.name);
     const pb=$('phoneBall');
     if(last==null){if(pb.textContent!=='?'){pb.textContent='?';}pb.classList.add('empty');text('phoneBallLabel','Todavía no ha salido ninguna bola');}
     else if(pb.textContent!==String(last)){pb.textContent=last;pb.classList.remove('empty');animate('phoneBall','pop');text('phoneBallLabel','Última bola');}
     const drawnSet=new Set(drawn);
-    const rowLeft=s.me.card.map(r=>r.filter(n=>n!==null&&!drawnSet.has(n)).length);
-    const bingoLeft=s.me.card.flat().filter(n=>n!==null&&!drawnSet.has(n)).length;
-    let hintText='';
-    if(!s.winner){
-      if(bingoLeft===1)hintText='¡Te falta 1 número para BINGO!';
-      else if(!s.line&&Math.min(...rowLeft)===1)hintText='Te falta 1 número para línea';
-    }
-    const hint=$('phoneHint');hint.hidden=!hintText;if(hintText)text('phoneHint',hintText);
+    const k=JSON.stringify([s.round,cards]);
+    if(cardsKey!==k){marksPrefix='bingo.marks.'+(token||'')+'.';buildCards(s,cards);}
     text('lineInfo',s.line?(s.winner?`Línea de ${s.line}.`:`Línea de ${s.line}. Continuamos para bingo.`):'');
-    $('line').disabled=!online||!!s.checking||!!s.winner||!!s.line;
-    $('bingo').disabled=!online||!!s.checking||!!s.winner;
     $('changeCard').hidden=s.drawn.length>0;
     $('changeCard').disabled=!online||s.drawn.length>0||!!s.checking||!!s.result;
-    const k=JSON.stringify([s.round, s.me.card]);
-    if(cardKey!==k){
-      cardKey=k;marksKey='bingo.marks.'+token;
-      marks=new Set();try{const saved=JSON.parse(get(marksKey));if(saved?.cardKey===k)marks=new Set(saved.numbers);}catch{}
-      $('ticket').replaceChildren(...s.me.card.flat().map(n=>{
-        const x=document.createElement(n===null?'span':'button');
-        if(n===null){x.className='blank';x.setAttribute('aria-hidden','true');}
-        else{x.textContent=n;x.type='button';x.onclick=()=>{if(autoMark)return;if(marks.has(n))marks.delete(n);else marks.add(n);x.setAttribute('aria-pressed',marks.has(n));put(marksKey,JSON.stringify({cardKey,numbers:[...marks]}));};}
-        return x;
-      }));
-    }
-    revealFx=null;renderMarks({...s,drawn});
+    text('changeCard',n>1?'Cambiar cartones':'Cambiar cartón');
+    revealFx=null;renderCards(s,cards,drawnSet);
   }
 }
 if(isHost){
@@ -9028,10 +9107,9 @@ if(isHost){
   $('voice').onclick=()=>{ensureAudio();if(!recordedClips.size&&!('speechSynthesis' in window)){err('Este navegador no admite voz. Prueba con Chrome o Edge.');return;}spoken=!spoken;$('voice').textContent=spoken?'Silenciar voz':'Activar voz';$('voice').setAttribute('aria-pressed',spoken);if(spoken){preloadClips();speak('Voz activada.',false,'voz_activada');}else stopVoice();syncRepeat(state);};
 }
 if(isPhone){
-  $('joinForm').onsubmit=e=>{e.preventDefault();err('');post('join',{name:$('name').value});};
-  $('autoMark').onchange=e=>{autoMark=e.target.checked;put(autoKey,autoMark?'1':'0');if(state?.me)renderMarks(state);};
+  $('joinForm').onsubmit=e=>{e.preventDefault();err('');const picked=document.querySelector('input[name="cards"]:checked');post('join',{name:$('name').value,cards:picked?Number(picked.value):1});};
+  $('autoMark').onchange=e=>{autoMark=e.target.checked;put(autoKey,autoMark?'1':'0');if(state?.me)render(state);};
   $('changeCard').onclick=()=>{err('');post('change_card');};
-  $('line').onclick=()=>{err('');post('claim',{kind:'line'});};$('bingo').onclick=()=>{err('');post('claim',{kind:'bingo'});};
 }
 let wakeLock=null,wakeTry=0;
 async function holdWake(){
